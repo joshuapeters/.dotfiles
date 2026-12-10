@@ -1,5 +1,12 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "{file:models/large.txt}",
+  "agents": {
+    "build": { "model": "{file:models/medium.txt}" },
+    "title": { "model": "{file:models/small.txt}" },
+    "code-review-lens": { "model": "{file:models/small.txt}" },
+    "code-review-verifier": { "model": "{file:models/small.txt}" }
+  },
   "instructions": [
     "~/.config/opencode/MEMORY.md",
     "~/.config/opencode/INSTRUCTIONS.md",

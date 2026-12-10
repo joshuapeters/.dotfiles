@@ -3,7 +3,10 @@
 !README.md
 !cli.json
 !opencode.json
-!models.json
+!models/
+!models/large.txt
+!models/medium.txt
+!models/small.txt
 !INSTRUCTIONS.md
 !MEMORY.md
 !NON_NEGOTIABLES.md
@@ -16,7 +19,5 @@
 !plugins/
 !plugins/compaction-notification/
 !plugins/compaction-notification/*.ts
-!plugins/model-routing/
-!plugins/model-routing/index.ts
 !plugins/workmux-status/
 !plugins/workmux-status/*.ts
