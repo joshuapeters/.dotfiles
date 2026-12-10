@@ -8,7 +8,7 @@ vim.env.PATH = ruby_bin .. ':' .. vim.env.PATH
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
--- Set line width marker to 80
+-- put line color at 80
 vim.opt.colorcolumn = '80'
 
 -- Set tabs for java/typescript files
@@ -22,20 +22,8 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 
--- Remove unused imports on save
-vim.api.nvim_create_autocmd({ 'BufWritePre' }, {
-  group = vim.api.nvim_create_augroup('ts_imports', { clear = true }),
-  pattern = { '*.tsx,*.ts' },
-  callback = function()
-    vim.lsp.buf.code_action {
-      apply = true,
-      context = {
-        only = { 'source.removeUnused.ts' },
-        diagnostics = {},
-      },
-    }
-  end,
-})
+require('kickstart.diagnostics').setup()
+require('kickstart.diagnostics').setup_oxlint()
 
 -- Set to true if you have a Nerd Font installed and selected in the terminal
 vim.g.have_nerd_font = true
@@ -279,17 +267,6 @@ require('lazy').setup({
     },
   },
 
-  {
-    'antosha417/nvim-lsp-file-operations',
-    dependencies = {
-      'nvim-lua/plenary.nvim',
-      'nvim-neo-tree/neo-tree.nvim',
-    },
-    config = function()
-      require('lsp-file-operations').setup()
-    end,
-  },
-
   -- NOTE: Plugins can also be configured to run Lua code when they are loaded.
   --
   -- This is often very useful to both group configuration, as well as handle
@@ -493,7 +470,14 @@ require('lazy').setup({
       'WhoIsSethDaniel/mason-tool-installer.nvim',
 
       -- Useful status updates for LSP.
-      { 'j-hui/fidget.nvim', opts = {} },
+      {
+        'j-hui/fidget.nvim',
+        opts = {
+          progress = {
+            ignore = { 'tsgo' },
+          },
+        },
+      },
 
       -- Allows extra capabilities provided by blink.cmp
       'saghen/blink.cmp',
@@ -699,6 +683,7 @@ require('lazy').setup({
       require('mason-lspconfig').setup {
         ensure_installed = {}, -- explicitly set to an empty table (Kickstart populates installs via mason-tool-installer)
         automatic_installation = false,
+        automatic_enable = { exclude = { 'eslint', 'ts_ls', 'tsgo', 'oxlint' } },
         handlers = {
           function(server_name)
             local server = servers[server_name] or {}
@@ -713,10 +698,11 @@ require('lazy').setup({
     end,
   },
 
-  { -- TypeScript specific LSP configuration
-    'pmizio/typescript-tools.nvim',
-    dependencies = { 'nvim-lua/plenary.nvim', 'neovim/nvim-lspconfig' },
-    opts = {},
+  {
+    'neovim/nvim-lspconfig',
+    init = function()
+      require('kickstart.typescript').setup()
+    end,
   },
 
   { -- Autoformat
@@ -727,49 +713,46 @@ require('lazy').setup({
       {
         '<leader>f',
         function()
-          require('conform').format { async = true, lsp_format = 'fallback' }
+          vim.cmd.write()
         end,
         mode = '',
-        desc = '[F]ormat buffer',
+        desc = '[F]ormat and lint buffer',
       },
     },
     opts = {
       notify_on_error = false,
       format_on_save = function(bufnr)
-        -- Disable "format_on_save lsp_fallback" for languages that don't
-        -- have a well standardized coding style. You can add additional
-        -- languages here or re-enable it for the disabled ones.
         local disable_filetypes = {
           c = true,
           cpp = true,
-          javascript = true,
-          javascriptreact = true,
           ruby = true,
         }
         if disable_filetypes[vim.bo[bufnr].filetype] then
           return nil
         else
           return {
-            timeout_ms = 500,
-            lsp_format = 'fallback',
+            timeout_ms = 1000,
+            lsp_format = 'never',
           }
         end
       end,
       formatters_by_ft = {
         lua = { 'stylua' },
-        javascript = { 'prettierd', 'prettier', 'eslint' },
-        javascriptreact = { 'prettierd', 'prettier', 'eslint' },
-        typescript = { 'prettierd', 'prettier', 'eslint' },
-        typescriptreact = { 'prettierd', 'prettier', 'eslint' },
+        javascript = { 'oxfmt' },
+        javascriptreact = { 'oxfmt' },
+        typescript = { 'oxfmt' },
+        typescriptreact = { 'oxfmt' },
         css = { 'stylelint', 'prettierd', 'prettier' },
         scss = { 'stylelint', 'prettierd', 'prettier' },
         html = { 'prettierd', 'prettier' },
         json = { 'prettierd', 'prettier' },
-        -- Conform can also run multiple formatters sequentially
-        -- python = { "isort", "black" },
-        --
-        -- You can use 'stop_after_first' to run the first available formatter from the list
-        -- javascript = { "prettierd", "prettier", stop_after_first = true },
+      },
+      formatters = {
+        oxfmt = {
+          cwd = function(_, context)
+            return vim.fs.root(context.dirname, 'oxfmt.config.ts')
+          end,
+        },
       },
     },
   },
@@ -784,9 +767,6 @@ require('lazy').setup({
         'L3MON4D3/LuaSnip',
         version = '2.*',
         build = (function()
-          -- Build Step is needed for regex support in snippets.
-          -- This step is not supported in many windows environments.
-          -- Remove the below condition to re-enable on windows.
           if vim.fn.has 'win32' == 1 or vim.fn.executable 'make' == 0 then
             return
           end
@@ -808,42 +788,14 @@ require('lazy').setup({
     --- @type blink.cmp.Config
     opts = {
       keymap = {
-        -- 'default' (recommended) for mappings similar to built-in completions
-        --   <c-y> to accept ([y]es) the completion.
-        --    This will auto-import if your LSP supports it.
-        --    This will expand snippets if the LSP sent a snippet.
-        -- 'super-tab' for tab to accept
-        -- 'enter' for enter to accept
-        -- 'none' for no mappings
-        --
-        -- For an understanding of why the 'default' preset is recommended,
-        -- you will need to read `:help ins-completion`
-        --
-        -- No, but seriously. Please read `:help ins-completion`, it is really good!
-        --
-        -- All presets have the following mappings:
-        -- <tab>/<s-tab>: move to right/left of your snippet expansion
-        -- <c-space>: Open menu or open docs if already open
-        -- <c-n>/<c-p> or <up>/<down>: Select next/previous item
-        -- <c-e>: Hide menu
-        -- <c-k>: Toggle signature help
-        --
-        -- See :h blink-cmp-config-keymap for defining your own keymap
         preset = 'default',
-
-        -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
-        --    https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
       },
 
       appearance = {
-        -- 'mono' (default) for 'Nerd Font Mono' or 'normal' for 'Nerd Font'
-        -- Adjusts spacing to ensure icons are aligned
         nerd_font_variant = 'mono',
       },
 
       completion = {
-        -- By default, you may press `<c-space>` to show the documentation.
-        -- Optionally, set `auto_show = true` to show the documentation after a delay.
         documentation = { auto_show = true, auto_show_delay_ms = 200 },
       },
 
@@ -852,29 +804,20 @@ require('lazy').setup({
         providers = {
           lazydev = { module = 'lazydev.integrations.blink', score_offset = 100 },
         },
-        per_filetype = {
-          codecompanion = { 'codecompanion' },
-        },
       },
 
       snippets = { preset = 'luasnip' },
 
-      -- blink.cmp includes an optional, recommended rust fuzzy matcher,
-      -- which automatically downloads a prebuilt binary when enabled.
-      --
-      -- by default, we use the lua implementation instead, but you may enable
-      -- the rust implementation via `'prefer_rust_with_warning'`
-      --
-      -- see :h blink-cmp-config-fuzzy for more information
       fuzzy = { implementation = 'lua' },
 
-      -- shows a signature help window while you type arguments for a function
       signature = { enabled = true },
     },
   },
 
   -- Highlight todo, notes, etc in comments
   { 'folke/todo-comments.nvim', event = 'VimEnter', dependencies = { 'nvim-lua/plenary.nvim' }, opts = { signs = false } },
+
+  -- CofeeScript syntax highlighting
   { 'kchmck/vim-coffee-script', ft = 'coffee', build = 'make' },
 
   { -- Collection of various small independent plugins/modules
@@ -916,39 +859,17 @@ require('lazy').setup({
   },
   { -- Highlight, edit, and navigate code
     'nvim-treesitter/nvim-treesitter',
+    branch = 'main',
+    lazy = false,
     build = ':TSUpdate',
-    main = 'nvim-treesitter.configs', -- Sets main module to use for opts [[ Configure Treesitter ]] See `:help nvim-treesitter`
-    opts = {
-      ensure_installed = {
-        'bash',
-        'c',
-        'diff',
-        'html',
-        'lua',
-        'luadoc',
-        'markdown',
-        'markdown_inline',
-        'query',
-        'vim',
-        'vimdoc',
-        'typescript',
-        'javascript',
-      },
-      -- Autoinstall languages that are not installed
-      auto_install = true,
-      highlight = {
-        enable = true,
-        -- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
-        --  If you are experiencing weird indenting issues, add the language to
-        --  the list of additional_vim_regex_highlighting and disabled languages for indent.
-        additional_vim_regex_highlighting = { 'ruby' },
-      },
-      indent = { enable = true, disable = { 'ruby' } },
-    },
+    config = function()
+      require('kickstart.treesitter').setup()
+    end,
   },
 
   require 'kickstart.plugins.indent_line',
   require 'kickstart.plugins.autopairs',
+  require 'kickstart.plugins.codereview',
 
   { import = 'custom.plugins' },
 }, {
@@ -971,6 +892,38 @@ require('lazy').setup({
       lazy = '💤 ',
     },
   },
+})
+
+-- AI toggle command
+-- :AI enable / :AI disable / :AI (toggles)
+vim.api.nvim_create_user_command('AI', function(opts)
+  local arg = opts.args:lower()
+  local enable
+
+  if arg == 'enable' then
+    enable = true
+  elseif arg == 'disable' then
+    enable = false
+  else
+    vim.notify('Usage: :AI enable | :AI disable', vim.log.levels.WARN)
+    return
+  end
+
+  local sm_ok, sm_api = pcall(require, 'supermaven-nvim.api')
+  if sm_ok then
+    if enable and not sm_api.is_running() then
+      sm_api.start()
+    elseif not enable and sm_api.is_running() then
+      sm_api.stop()
+    end
+  end
+
+  vim.notify('AI ' .. (enable and 'enabled' or 'disabled'), vim.log.levels.INFO)
+end, {
+  nargs = 1,
+  complete = function()
+    return { 'enable', 'disable' }
+  end,
 })
 
 -- The line beneath this is called `modeline`. See `:help modeline`

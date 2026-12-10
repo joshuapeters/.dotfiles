@@ -1,5 +1,4 @@
 return {
-  { 'akinsho/git-conflict.nvim', version = '*', config = true },
   {
     'ruifm/gitlinker.nvim',
     dependencies = { 'nvim-lua/plenary.nvim' },
@@ -15,7 +14,7 @@ return {
     event = 'VeryLazy',
     opts = {
       enabled = true,
-      message_template = ' <author> • <summary> • <date> • <<sha>>',
+      message_template = ' <author> • <date> • <sha> • <summary>',
       date_format = '%m-%d-%Y %H:%M:%S',
       virtual_text_column = 1,
     },
