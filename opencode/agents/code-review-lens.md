@@ -2,7 +2,6 @@
 description: Internal read-only specialist used by @code-review for one review lens.
 mode: subagent
 hidden: true
-model: openai/gpt-6.1-terra
 steps: 12
 permission:
   edit:

@@ -1,0 +1,18 @@
+{
+  "LARGE": "openai/gpt-6.2-astra",
+  "MEDIUM": "openai/gpt-6.2-sol",
+  "SMALL": "openai/gpt-6.1-terra",
+  "roles": {
+    "default": "LARGE",
+    "build": "MEDIUM",
+    "code-review-lens": "SMALL",
+    "code-review-verifier": "SMALL",
+    "title": "SMALL"
+  },
+  "localRoles": {
+    "escalation": "LARGE",
+    "planning": "MEDIUM",
+    "testing": "SMALL",
+    "watch-and-report": "SMALL"
+  }
+}

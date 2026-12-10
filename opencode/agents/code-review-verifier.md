@@ -2,7 +2,6 @@
 description: Internal read-only adversarial verifier used by @code-review for one finding.
 mode: subagent
 hidden: true
-model: openai/gpt-6.1-terra
 steps: 10
 permission:
   edit:
