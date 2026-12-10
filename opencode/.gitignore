@@ -3,3 +3,17 @@
 !README.md
 !cli.json
 !opencode.json
+!INSTRUCTIONS.md
+!MEMORY.md
+!NON_NEGOTIABLES.md
+!agents/
+!agents/*.md
+!skills/
+!skills/*/
+!skills/*/SKILL.md
+!skills/code-review/CODE_REVIEW_SOURCE.md
+!plugins/
+!plugins/compaction-notification/
+!plugins/compaction-notification/*.ts
+!plugins/workmux-status/
+!plugins/workmux-status/*.ts
