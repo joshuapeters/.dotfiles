@@ -23,3 +23,36 @@
 - when taking actions against an application that is not for the purposes of testing, do not use a browser. Use a cli, an MCP, or ask me for clarification.
 - when making worktrees, always use `workmux` to manage them. This is extremely important, as I need to be able to track them and switch between them at will, and workmux enables this!
 - before creating a pull request or pushing code, be sure to lint and format our code. With javascript/typescript, use oxlint/oxfmt. With ruby, use rubocop.
+
+# Typescript
+- when writing typescript modules with object exports, avoid putting the implementation of the object's attributes in the return statement. Keep them separated so that the return statement and each implemented attribute is easier to find and understand.
+  - Bad example:
+    ```
+      export const DemoService = () => {
+        return {
+          foo: () => {
+            ...
+          }
+          bar: (baz: string) => {
+            ...
+          }
+        }
+      }
+    ```
+  - Good example:
+    ```
+      export const DemoService = () => {
+        const foo = () => {
+          ...
+        }
+
+        const bar = (baz: string) => {
+          ...
+        }
+
+        return {
+          foo,
+          bar
+        }
+      }
+    ```

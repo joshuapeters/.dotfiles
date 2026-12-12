@@ -21,6 +21,7 @@ source "$HOME/.dotfiles/catppuccin-zsh/catppuccin.zsh-theme"
 export CLICOLOR=1
 alias ls='ls -G'
 alias grep='grep --color=auto'
+alias v='nvim'
 
 if (( ${+commands[mise]} )); then
   eval "$(mise activate zsh)"
