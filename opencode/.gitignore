@@ -16,6 +16,8 @@
 !skills/*/
 !skills/*/SKILL.md
 !skills/code-review/CODE_REVIEW_SOURCE.md
+!skills/verify/verifiers/
+!skills/verify/verifiers/*.md
 !plugins/
 !plugins/compaction-notification/
 !plugins/compaction-notification/*.ts
