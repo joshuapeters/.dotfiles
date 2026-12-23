@@ -2,6 +2,12 @@
 local ruby_bin = vim.fn.trim(vim.fn.system 'asdf which ruby | xargs dirname')
 vim.env.PATH = ruby_bin .. ':' .. vim.env.PATH
 
+-- Use mise's LTS fallback only when no Node version is on PATH, so project versions take precedence.
+local node_bin = vim.fn.expand '~/.local/share/mise/installs/node/lts/bin'
+if vim.fn.executable 'node' == 0 and vim.fn.executable(node_bin .. '/node') == 1 then
+  vim.env.PATH = vim.env.PATH .. ':' .. node_bin
+end
+
 -- Set <space> as the leader key
 -- See `:help mapleader`
 --  NOTE: Must happen before plugins are loaded (otherwise wrong leader will be used)
@@ -620,6 +626,7 @@ require('lazy').setup({
       --  When you add blink.cmp, luasnip, etc. Neovim now has *more* capabilities.
       --  So, we create new capabilities with blink.cmp, and then broadcast that to the servers.
       local capabilities = require('blink.cmp').get_lsp_capabilities()
+      require('kickstart.yaml').setup()
 
       -- Enable the following language servers
       --  Feel free to add/remove any LSPs that you want here. They will automatically be installed.
@@ -643,6 +650,7 @@ require('lazy').setup({
         -- ts_ls = {},
         --
 
+        helm_ls = {},
         lua_ls = {
           -- cmd = { ... },
           -- filetypes = { ... },
@@ -659,6 +667,7 @@ require('lazy').setup({
         },
         ruby_lsp = {},
         rust_analyzer = {},
+        yamlls = {},
       }
 
       -- Ensure the servers and tools above are installed
